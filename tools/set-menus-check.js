@@ -91,3 +91,31 @@ fieldTop=180;dialog.handlers.focusin({target:field});assertFieldVisible();
 element('setMenuDone').onclick();const finished=menuBody.scrollTop;
 fieldTop=900;viewportEvents.resize();assert.equal(menuBody.scrollTop,finished);
 console.log('PASS: program input visibility for native keyboard, viewport resize/pan, field switching and Done');
+
+// Program workouts and ordinary additions share history, including after relaunch.
+values.clear();db=boot();
+const historyEx=db.getExercises().find(e=>e.part==='胸');
+const historyMenu=db.saveMenu(null,'history',[{...historyEx,count:3}],false);
+db.appendMenu('2026-12-01',historyMenu);
+const recorded=db.getWorkout('2026-12-01').entries[0];
+db.updateSet('2026-12-01',recorded.id,0,'w',72.5);
+db.updateSet('2026-12-01',recorded.id,0,'r',8);
+db=boot();
+assert.equal(db.prevRecord(historyEx.id,'2026-12-02').sets[0].w,72.5);
+const ordinary=db.addEntry('2026-12-02',historyEx.id);
+assert.equal(ordinary.sets[0].w,72.5);
+assert.equal(ordinary.sets[0].r,0,'repetitions still start at zero');
+db.deleteWorkout('2026-12-02');
+// An unused program on a more recent date must not hide the recorded workout.
+db.appendMenu('2026-12-03',historyMenu);
+assert.equal(db.prevRecord(historyEx.id,'2026-12-04').date,'2026-12-01');
+assert.equal(db.addEntry('2026-12-04',historyEx.id).sets[0].w,72.5);
+// An empty first copy on the same day must not hide a later recorded copy.
+db.appendMenu('2026-12-03',historyMenu);
+const second=db.getWorkout('2026-12-03').entries[1];
+db.updateSet('2026-12-03',second.id,0,'w',80);
+db.updateSet('2026-12-03',second.id,0,'r',6);
+assert.equal(db.prevRecord(historyEx.id,'2026-12-04').sets[0].w,80);
+assert.equal(db.prevRecord(historyEx.id,'2026-12-01'),null,'same-day and future records excluded');
+assert.equal(db.getMenus()[0].entries[0].sets[0].w,'','template stays empty');
+console.log('PASS: program history carries into ordinary additions and skips unused program entries');

@@ -398,6 +398,12 @@ var DB = (function () {
           (ex && e.name === ex.name && e.part === ex.part && (e.equip || '') === (ex.equip || ''));
         if (same) {
           if (ex && ex.part === CORE_PART && (coreConfig(ex).mode !== coreConfig(e).mode || coreConfig(ex).side !== coreConfig(e).side)) continue;
+          // Unused program rows must not mask an earlier recorded workout.
+          // Zero is an entered value (e.g. bodyweight); a cardio zone alone is not a measurement.
+          var keys = e.part === CORE_PART ? CORE_KEYS : isCardioPart(e.part) ? CARDIO_KEYS.filter(function (k) { return k !== 'z'; }) : ['w', 'r'];
+          if (!e.sets.some(function (s) {
+            return s && keys.some(function (k) { return s[k] !== '' && s[k] != null && Number.isFinite(Number(s[k])); });
+          })) continue;
           return { date: dates[i], sets: e.sets, coreMode: e.coreMode, coreSide: e.coreSide };
         }
       }
