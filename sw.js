@@ -1,5 +1,5 @@
 /* 筋トレLog Service Worker — ネットワーク優先＋オフラインフォールバック */
-const CACHE = 'kintore-v90-chart-scroll-arrows';
+const CACHE = 'kintore-v91-program-history';
 const ASSETS = [
   './',
   './index.html',
